@@ -73,13 +73,14 @@ end
 ```
 
 See `examples/mouse.exs` for a full example.
+For best hard-abort recovery, run it via `./examples/mouse.sh`.
 
 - press `q` to quit cleanly (recommended)
-- `Ctrl+C` is handled (`^C`) and restores the terminal in normal raw-input mode
-- `Ctrl+C Ctrl+C` can force BEAM abort (`SIGINT` break path), which can skip cleanup
+- OTP 28+ on Unix now defaults to the direct TTY adapter (`Termite.Terminal.DirectTTY`) and falls back to shell mode if unavailable
+- in direct TTY mode, `Ctrl+C` is delivered as input (`^C`) instead of triggering shell break handling
+- use `./examples/mouse.sh` for stronger hard-abort cleanup (external wrapper + tty restore trap)
 - best-effort hard signal cleanup is installed for `SIGTERM`, `SIGHUP`, and `SIGQUIT` (when supported by your runtime)
 - `SIGKILL` cannot be trapped and cannot run cleanup
-- to avoid BEAM Ctrl+C break-abort behavior entirely, run examples with `ELIXIR_ERL_OPTIONS="+Bd"`
 - if your terminal is left dirty after a hard abort, run:
   - `mix run -e 'Termite.Screen.emergency_restore()'`
   - and if needed: `stty sane`

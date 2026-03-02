@@ -55,9 +55,21 @@ defmodule Termite.Terminal.PrimTTY do
 
   @impl true
   def resize(_term) do
-    {:ok, cols} = :io.columns()
-    {:ok, rows} = :io.rows()
-    %{width: cols, height: rows}
+    %{width: io_columns(), height: io_rows()}
+  end
+
+  defp io_columns() do
+    case :io.columns() do
+      {:ok, cols} -> cols
+      _ -> 80
+    end
+  end
+
+  defp io_rows() do
+    case :io.rows() do
+      {:ok, rows} -> rows
+      _ -> 24
+    end
   end
 
   @doc false

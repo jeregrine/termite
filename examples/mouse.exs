@@ -8,7 +8,7 @@ defmodule Mouse do
     install_hard_signal_cleanup()
 
     term =
-      Termite.Terminal.start()
+      Termite.Terminal.start(adapter: Termite.Terminal.DirectTTY)
       |> Screen.alt_screen()
       |> Screen.hide_cursor()
       |> Screen.enable_mouse(mode: :click)
@@ -45,7 +45,9 @@ defmodule Mouse do
     |> Screen.clear_screen()
     |> Screen.write(message)
     |> Screen.run_escape_sequence(:cursor_next_line, [2])
-    |> Screen.write("Mouse mode: click | q: quit | Ctrl+C: quit | Ctrl+C Ctrl+C may hard-abort")
+    |> Screen.write(
+      "Mouse: click | adapter: #{adapter_name(term)} | q: quit | Ctrl+C: quit | use examples/mouse.sh"
+    )
   end
 
   defp loop(term) do
@@ -65,6 +67,12 @@ defmodule Mouse do
       _ ->
         loop(term)
     end
+  end
+
+  defp adapter_name(%{adapter: {adapter, _term}}) do
+    adapter
+    |> Module.split()
+    |> List.last()
   end
 
   defp cleanup(_term) do

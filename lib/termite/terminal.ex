@@ -10,20 +10,14 @@ defmodule Termite.Terminal do
   ## Options
 
    * `:adapter` - determines the adapter to use. Defaults to `Termite.Terminal.PrimTTY`
-     on OTP 27 and below, and `Termite.Terminal.Shell` for OTP 28 and above.
+     on OTP 27 and below. On OTP 28 and above, defaults to `Termite.Terminal.DirectTTY`
+     on Unix and falls back to `Termite.Terminal.Shell` if unavailable or elsewhere.
 
   All other options are passed directly to the adapter.
   """
   def start(opts \\ []) do
-    adapter =
-      if String.to_integer(System.otp_release()) >= 28 do
-        Termite.Terminal.Shell
-      else
-        Termite.Terminal.PrimTTY
-      end
-
-    {adapter, opts} = Keyword.pop(opts, :adapter, adapter)
-    {:ok, term} = adapter.start(opts)
+    {adapter, opts} = Keyword.pop(opts, :adapter, default_adapter())
+    {adapter, term} = start_adapter(adapter, opts)
     {:ok, ref} = adapter.reader(term)
     resize(%__MODULE__{reader: ref, adapter: {adapter, term}})
   end
@@ -69,5 +63,33 @@ defmodule Termite.Terminal do
     state
     |> poll(timeout)
     |> Termite.Input.parse()
+  end
+
+  defp start_adapter(adapter, opts) do
+    case adapter.start(opts) do
+      {:ok, term} ->
+        {adapter, term}
+
+      {:error, _reason} when adapter == Termite.Terminal.DirectTTY ->
+        start_adapter(Termite.Terminal.Shell, opts)
+
+      {:error, reason} ->
+        raise "failed to start adapter #{inspect(adapter)}: #{inspect(reason)}"
+    end
+  end
+
+  defp default_adapter() do
+    otp = String.to_integer(System.otp_release())
+
+    cond do
+      otp >= 28 and match?({:unix, _}, :os.type()) ->
+        Termite.Terminal.DirectTTY
+
+      otp >= 28 ->
+        Termite.Terminal.Shell
+
+      true ->
+        Termite.Terminal.PrimTTY
+    end
   end
 end
