@@ -211,6 +211,35 @@ defmodule Termite.Screen do
   end
 
   @doc """
+  Return a best-effort terminal restore sequence.
+
+  The sequence disables mouse tracking modes, shows the cursor,
+  resets ANSI styles, and exits the alt screen.
+  """
+  def restore_sequence() do
+    [
+      escape_sequence(:mouse_motion_disable),
+      escape_sequence(:mouse_drag_disable),
+      escape_sequence(:mouse_click_disable),
+      escape_sequence(:mouse_sgr_disable),
+      escape_sequence(:cursor_show),
+      IO.ANSI.reset(),
+      escape_sequence(:screen_alt_exit)
+    ]
+    |> IO.iodata_to_binary()
+  end
+
+  @doc """
+  Write `restore_sequence/0` directly to stdout.
+
+  Useful for emergency cleanup when terminal state is unavailable.
+  """
+  def emergency_restore() do
+    IO.write(restore_sequence())
+    :ok
+  end
+
+  @doc """
   Alters the terminal tab or window title. OSC Compatible terminals only.
   """
   def title(term, title) do

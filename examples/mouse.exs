@@ -1,13 +1,18 @@
 defmodule Mouse do
   alias Termite.Screen
 
+  @hard_signals [:sigterm, :sighup, :sigquit]
+
   def start() do
+    install_emergency_cleanup()
+    install_hard_signal_cleanup()
+
     term =
       Termite.Terminal.start()
       |> Screen.alt_screen()
       |> Screen.hide_cursor()
       |> Screen.enable_mouse(mode: :click)
-      |> redraw("Click or scroll mouse. Press q to quit.")
+      |> redraw("Click/scroll mouse. Press q to quit (recommended). Ctrl+C also exits.")
 
     try do
       loop(term)
@@ -16,13 +21,29 @@ defmodule Mouse do
     end
   end
 
+  defp install_emergency_cleanup() do
+    System.at_exit(fn _status ->
+      IO.write(Screen.restore_sequence())
+    end)
+  end
+
+  defp install_hard_signal_cleanup() do
+    Enum.each(@hard_signals, fn signal ->
+      _ =
+        System.trap_signal(signal, fn ->
+          IO.write(Screen.restore_sequence())
+          System.stop(0)
+        end)
+    end)
+  end
+
   defp redraw(term, message) do
     term
     |> Screen.run_escape_sequence(:cursor_move, [0, 0])
     |> Screen.clear_screen()
     |> Screen.write(message)
     |> Screen.run_escape_sequence(:cursor_next_line, [2])
-    |> Screen.write("Mouse mode: click | q: quit | Ctrl+C: quit")
+    |> Screen.write("Mouse mode: click | q: quit | Ctrl+C: quit | Ctrl+C Ctrl+C may hard-abort")
   end
 
   defp loop(term) do
@@ -44,13 +65,8 @@ defmodule Mouse do
     end
   end
 
-  defp cleanup(term) do
-    term
-    |> Screen.disable_mouse()
-    |> Screen.show_cursor()
-    |> Screen.exit_alt_screen()
-    |> Screen.clear_screen()
-
+  defp cleanup(_term) do
+    Screen.emergency_restore()
     :ok
   end
 end

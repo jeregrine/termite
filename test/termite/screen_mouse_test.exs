@@ -13,4 +13,9 @@ defmodule Termite.ScreenMouseTest do
     assert Screen.escape_sequence(:mouse_sgr_enable) == "\e[?1006h"
     assert Screen.escape_sequence(:mouse_sgr_disable) == "\e[?1006l"
   end
+
+  test "restore sequence includes mouse disable + cursor + reset + alt exit" do
+    assert Screen.restore_sequence() ==
+             "\e[?1003l\e[?1002l\e[?1000l\e[?1006l\e[?25h\e[0m\e[?1049l"
+  end
 end
