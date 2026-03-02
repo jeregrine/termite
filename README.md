@@ -12,6 +12,7 @@ A dependency-free NIF-free terminal library for Elixir.
  * support for ANSI and ANSI-256 styles
  * support for alt screen
  * support for keyboard events
+ * support for mouse events (click, scroll, position)
 
 ## Installation
 
@@ -54,6 +55,28 @@ Termite.Terminal.start()
   |> Termite.Screen.exit_alt_screen()
 
 ```
+
+Mouse events:
+
+```elixir
+term =
+  Termite.Terminal.start()
+  |> Termite.Screen.enable_mouse(mode: :click)
+
+case Termite.Terminal.poll_event(term) do
+  {:mouse, %{action: :scroll, button: :wheel_up, x: x, y: y}} ->
+    IO.puts("scroll up at #{x},#{y}")
+
+  {:mouse, %{action: :press, button: :left, x: x, y: y}} ->
+    IO.puts("left click at #{x},#{y}")
+end
+```
+
+See `examples/mouse.exs` for a full example.
+
+- press `q` to quit cleanly (recommended)
+- `Ctrl+C` (`^C`) is handled by the example loop
+- hard abort paths can still skip cleanup; if needed run `stty sane`
 
    terminal
 
