@@ -75,8 +75,14 @@ end
 See `examples/mouse.exs` for a full example.
 
 - press `q` to quit cleanly (recommended)
-- `Ctrl+C` (`^C`) is handled by the example loop
-- hard abort paths can still skip cleanup; if needed run `stty sane`
+- `Ctrl+C` is handled (`^C`) and restores the terminal in normal raw-input mode
+- `Ctrl+C Ctrl+C` can force BEAM abort (`SIGINT` break path), which can skip in-VM cleanup
+- best-effort hard signal cleanup is installed for `SIGTERM`, `SIGHUP`, and `SIGQUIT`
+- if you need external exit trapping, run `./examples/mouse.sh` (shell trap + tty restore)
+- `SIGKILL` cannot be trapped and cannot run cleanup
+- if your terminal is left dirty after a hard abort, run:
+  - `mix run -e 'Termite.Screen.emergency_restore()'`
+  - and if needed: `stty sane`
 
    terminal
 
